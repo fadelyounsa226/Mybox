@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mybox — Téléchargement de vidéos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #141a22;
+      --accent: #2f80ed;
+      --text: #e6edf3;
+      --muted: #9aa6b2;
+      --danger: #e74c3c;
+      --success: #27ae60;
+      --warning: #f39c12;
+      --border: #1f2a36;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg, #0b0f14 0%, #0d1218 100%);
+      color: var(--text);
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(20, 26, 34, 0.9); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      max-width: 1100px; margin: 0 auto; padding: 12px 16px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.2px;
+    }
+    .brand .logo {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: linear-gradient(135deg, #2f80ed, #8e44ad);
+      display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 800;
+    }
+    nav a {
+      color: var(--text); text-decoration: none; padding: 8px 12px; border-radius: 8px; font-weight: 500;
+    }
+    nav a.active, nav a:hover { background: #1b2430; }
+    .grow { flex: 1; }
+    .btn {
+      background: var(--accent); color: #fff; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: 600;
+    }
+    .btn.secondary { background: #233142; color: var(--text); }
+    .btn.danger { background: var(--danger); }
+    .btn.success { background: var(--success); }
+    .btn.warning { background: var(--warning); color: #1b1b1b; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    main { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+    .grid {
+      display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px;
+    }
+    .card {
+      grid-column: span 12;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    }
+    @media (min-width: 900px) {
+      .card.half { grid-column: span 6; }
+      .card.third { grid-column: span 4; }
+    }
+    h1, h2, h3 { margin: 0 0 12px 0; }
+    p { color: var(--muted); }
+    label { display: block; margin: 10px 0 6px; color: var(--text); font-weight: 600; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; background: #10161c; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; outline: none;
+    }
+    input::placeholder { color: #6b7785; }
+    .row { display: flex; gap: 12px; }
+    .row > * { flex: 1; }
+    .muted { color: var(--muted); font-size: 0.95em; }
+    .hr { border-top: 1px solid var(--border); margin: 16px 0; }
+    .pill {
+      display: inline-block; padding: 6px 10px; border-radius: 999px; background: #17212b; color: var(--text);
+      border: 1px solid var(--border); font-size: 0.9em;
+    }
+    .alert { padding: 12px; border-radius: 10px; }
+    .alert.info { background: #162233; border: 1px solid #203248; }
+    .alert.error { background: #2a1d1d; border: 1px solid #512424; color: #f7c6c6; }
+    .alert.success { background: #1e2a22; border: 1px solid #274032; color: #c7f0d2; }
+    .video-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    .video-item {
+      background: #10161c; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    }
+    .video-thumb {
+      width: 100%; height: 120px; border-radius: 10px; background: linear-gradient(135deg, #2f80ed22, #8e44ad22);
+      display: flex; align-items: center; justify-content: center; color: var(--muted); font-weight: 700;
+      border: 1px dashed #2f80ed55;
+    }
+    .profile-wrap { display: flex; gap: 16px; align-items: center; }
+    .avatar {
+      width: 72px; height: 72px; border-radius: 50%; background: #10161c; border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center; color: var(--muted); font-weight: 800;
+      overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    footer {
+      margin-top: 40px; padding: 20px 16px; border-top: 1px solid var(--border); color: var(--muted);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <div class="logo">M</div>
+        <div>Mybox</div>
+      </div>
+      <nav class="grow">
+        <a href="#" data-view="home" class="active">Accueil</a>
+        <a href="#" data-view="downloads">Téléchargements</a>
+        <a href="#" data-view="subscription">Abonnement</a>
+        <a href="#" data-view="profile">Profil</a>
+        <a href="#" data-view="policies">Politiques & CGU</a>
+      </nav>
+      <div id="authButtons">
+        <button class="btn" id="btnShowLogin">Connexion</button>
+        <button class="btn secondary" id="btnShowRegister">Inscription</button>
+      </div>
+      <div id="userMenu" class="hidden">
+        <span id="welcomeName" class="pill"></span>
+        <button class="btn danger" id="btnLogout">Déconnexion</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="view-home" class="grid">
+      <div class="card half">
+        <h2>Bienvenue sur Box</h2>
+        <p>Plateforme de téléchargement de vidéos. Créez un compte, choisissez un abonnement et téléchargez en toute simplicité.</p>
+        <div class="hr"></div>
+        <div class="alert info">
+          Les paiements sont simulés dans ce prototype (aucun prélèvement réel). Pour un déploiement en production, intégrez un prestataire de paiement certifié.
+        </div>
+      </div>
+      <div class="card half">
+        <h3>Statut d'accès</h3>
+        <p class="muted" id="accessStatus">Vous n’êtes pas connecté.</p>
+        <div class="row">
+          <button class="btn" id="ctaLogin">Se connecter</button>
+          <button class="btn secondary" id="ctaRegister">S’inscrire</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-downloads" class="grid hidden">
+      <div class="card">
+        <h2>Téléchargements</h2>
+        <p class="muted">Les téléchargements nécessitent un abonnement actif (journalier, hebdomadaire ou mensuel).</p>
+        <div id="downloadGate" class="alert info">Veuillez vous connecter et activer un abonnement pour télécharger.</div>
+        <div class="video-list" id="videoList"></div>
+      </div>
+    </div>
+
+    <div id="view-subscription" class="grid hidden">
+      <div class="card half">
+        <h2>Abonnements</h2>
+        <p class="muted">Choisissez une formule pour activer les téléchargements dans votre compte.</p>
+        <form id="subscriptionForm">
+          <label>Formule</label>
+          <select name="plan" required>
+            <option value="">— Sélectionnez —</option>
+            <option value="daily">Journalier — 500 FCFA</option>
+            <option value="weekly">Hebdomadaire — 1200 FCFA</option>
+            <option value="monthly">Mensuel — 3000 FCFA</option>
+          </select>
+
+          <label>Moyen de paiement</label>
+          <select name="method" required id="paymentMethod">
+            <option value="">— Sélectionnez —</option>
+            <option value="card">Carte bancaire</option>
+            <option value="mm">Mobile money (MTN ou Celtis)</option>
+          </select>
+
+          <div id="cardFields" class="hidden">
+            <div class="row">
+              <div>
+                <label>Numéro de carte</label>
+                <input type="text" name="cardNumber" placeholder="XXXX XXXX XXXX XXXX" maxlength="19" />
+              </div>
+              <div>
+                <label>Expiration</label>
+                <input type="text" name="cardExpiry" placeholder="MM/AA" maxlength="5" />
+              </div>
+              <div>
+                <label>CVV</label>
+                <input type="text" name="cardCvv" placeholder="XXX" maxlength="4" />
+              </div>
+            </div>
+          </div>
+
+          <div id="mmFields" class="hidden">
+            <div class="row">
+              <div>
+                <label>Opérateur</label>
+                <select name="mmOperator">
+                  <option value="">— Sélectionnez —</option>
+                  <option value="MTN">MTN</option>
+                  <option value="Celtis">Celtis</option>
+                </select>
+              </div>
+              <div>
+                <label>Indicatif du pays</label>
+                <input type="text" name="countryCode" placeholder="+229" />
+              </div>
+            </div>
+            <label>Numéro mobile money</label>
+            <input type="text" name="mmNumber" placeholder="+22901XXXXXXXX" />
+            <p class="muted">Au Bénin, les numéros sont précédés de “01” après l’indicatif du pays.</p>
+          </div>
+
+          <div class="hr"></div>
+          <button type="submit" class="btn success">Activer l'abonnement</button>
+          <span class="pill" id="subStatus">Aucun abonnement actif</span>
+        </form>
+      </div>
+
+      <div class="card half">
+        <h3>Votre statut</h3>
+        <p id="currentSubText" class="muted">Connectez-vous pour voir votre statut d’abonnement.</p>
+        <div id="subHistory" class="alert info hidden"></div>
+      </div>
+    </div>
+
+    <div id="view-profile" class="grid hidden">
+      <div class="card half">
+        <h2>Profil</h2>
+        <div class="profile-wrap">
+          <div class="avatar" id="avatar">
+            <span>👤</span>
+          </div>
+          <div>
+            <div id="profileName" class="pill">Nom: —</div>
+            <div id="profileCountry" class="pill">Pays: —</div>
+          </div>
+        </div>
+        <div class="hr"></div>
+        <label>Photo de profil</label>
+        <input type="file" id="avatarInput" accept="image/*" />
+        <p class="muted">Téléchargez une image (PNG/JPG). Elle sera sauvegardée localement dans votre navigateur.</p>
+      </div>
+
+      <div class="card half">
+        <h3>Sécurité du compte</h3>
+        <p class="muted">Vous pouvez vous déconnecter ici pour sécuriser votre session.</p>
+        <button class="btn danger" id="btnLogoutProfile">Déconnexion</button>
+      </div>
+    </div>
+
+    <div id="view-policies" class="grid hidden">
+      <div class="card">
+        <h2>Conditions générales d’utilisation</h2>
+        <p>
+          En utilisant Box, vous acceptez de respecter les lois applicables et de ne pas distribuer de contenu protégé sans autorisation.
+          L’accès au service nécessite un compte et un abonnement actif pour les téléchargements.
+        </p>
+        <div class="hr"></div>
+
+        <h2>Politique de paiement</h2>
+        <p>
+          Les formules disponibles sont : Journalier (500 FCFA), Hebdomadaire (1200 FCFA), Mensuel (3000 FCFA).
+          Les paiements peuvent être effectués par carte bancaire ou mobile money (MTN/Celtis) avec indicatif du pays fourni.
+        </p>
+        <p class="alert info">
+          Ce prototype simule la validation des paiements côté navigateur. Pour une mise en production, intégrez un service de paiement sécurisé et conforme (PSP).
+        </p>
+        <div class="hr"></div>
+
+        <h2>Politique de remboursement</h2>
+        <p>
+          Les remboursements sont traités selon les lois locales et les conditions spécifiques de l’abonnement. Contactez notre support pour toute demande.
+          Les téléchargements déjà effectués peuvent limiter l’éligibilité au remboursement.
+        </p>
+        <div class="hr"></div>
+
+        <h2>Politique d’accès</h2>
+        <p>
+          Le téléchargement est réservé aux comptes avec abonnement actif. L’accès peut être suspendu en cas de non-respect des CGU, fraude ou usage abusif.
+        </p>
+        <div class="hr"></div>
+
+        <h2>Contact</h2>
+        <p>WhatsApp: +2290191512882</p>
+        <div class="hr"></div>
+
+        <h2>À propos</h2>
+        <p>
+          Box est une plateforme conçue pour offrir une expérience simple et efficace de téléchargement de vidéos. Ce projet présente une architecture front-end
+          en un seul fichier pour démonstration et test local.
+        </p>
+      </div>
+    </div>
+
+    <!-- Modales Connexion / Inscription -->
+    <div id="modal" class="hidden">
+      <div class="grid">
+        <div class="card half" id="loginCard">
+          <h2>Connexion</h2>
+          <form id="loginForm">
+            <label>Email</label>
+            <input type="email" name="email" placeholder="exemple@mail.com" required />
+            <label>Mot de passe</label>
+            <input type="password" name="password" placeholder="Votre mot de passe" required />
+            <div class="hr"></div>
+            <button type="submit" class="btn">Se connecter</button>
+            <button type="button" class="btn secondary" id="closeModal1">Annuler</button>
+            <p class="muted">Pas de compte ? Utilisez l’inscription.</p>
+            <div id="loginError" class="alert error hidden"></div>
+          </form>
+        </div>
+
+        <div class="card half" id="registerCard">
+          <h2>Inscription</h2>
+          <form id="registerForm">
+            <div class="row">
+              <div>
+                <label>Nom complet</label>
+                <input type="text" name="name" placeholder="Votre nom" required />
+              </div>
+              <div>
+                <label>Pays de provenance</label>
+                <select name="country" required>
+                  <option value="">— Sélectionnez —</option>
+                  <option value="Benin">Benin (+229)</option>
+                  <option value="Cote d'Ivoire">Côte d’Ivoire (+225)</option>
+                  <option value="Togo">Togo (+228)</option>
+                  <option value="Ghana">Ghana (+233)</option>
+                  <option value="Nigeria">Nigeria (+234)</option>
+                  <option value="France">France (+33)</option>
+                </select>
+              </div>
+            </div>
+            <label>Email</label>
+            <input type="email" name="email" placeholder="exemple@mail.com" required />
+            <label>Mot de passe</label>
+            <input type="password" name="password" placeholder="Choisissez un mot de passe" required />
+            <div class="hr"></div>
+            <button type="submit" class="btn success">Créer le compte</button>
+            <button type="button" class="btn secondary" id="closeModal2">Annuler</button>
+            <div id="registerError" class="alert error hidden"></div>
+            <div id="registerSuccess" class="alert success hidden"></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    © 2026 Box. Tous droits réservés.
+  </footer>
+
+  <script>
+    // ---------- Utilities ----------
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+    const storage = {
+      get(key, def = null) {
+        try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch { return def; }
+      },
+      set(key, val) { localStorage.setItem(key, JSON.stringify(val)); },
+      remove(key) { localStorage.removeItem(key); }
+    };
+    const formatDate = (d) => d.toLocaleString();
+
+    // ---------- State ----------
+    let users = storage.get('box_users', []);
+    let session = storage.get('box_session', null); // { email }
+    let subs = storage.get('box_subs', {}); // { [email]: { plan, method, until, operator?, countryCode?, mmNumber? } }
+    let profiles = storage.get('box_profiles', {}); // { [email]: { name, country, avatarDataUrl? } }
+
+    // ---------- Navigation ----------
+    const views = ['home','downloads','subscription','profile','policies'];
+    function showView(name) {
+      views.forEach(v => {
+        const link = document.querySelector(`nav a[data-view="${v}"]`);
+        const view = document.getElementById(`view-${v}`);
+        if (v === name) {
+          link.classList.add('active'); view.classList.remove('hidden');
+        } else {
+          link.classList.remove('active'); view.classList.add('hidden');
+        }
+      });
+      refreshUI();
+    }
+    $$('#ctaLogin, #btnShowLogin').forEach(btn => btn.addEventListener('click', () => openModal('login')));
+    $$('#ctaRegister, #btnShowRegister').forEach(btn => btn.addEventListener('click', () => openModal('register')));
+    $$('nav a').forEach(a => a.addEventListener('click', (e) => {
+      e.preventDefault(); showView(a.dataset.view);
+    }));
+
+    // ---------- Modal ----------
+    function openModal(type) {
+      $('#modal').classList.remove('hidden');
+      if (type === 'login') {
+        $('#loginCard').classList.remove('hidden');
+        $('#registerCard').classList.add('hidden');
+      } else {
+        $('#registerCard').classList.remove('hidden');
+        $('#loginCard').classList.add('hidden');
+      }
+    }
+    function closeModal() { $('#modal').classList.add('hidden'); }
+    $('#closeModal1').addEventListener('click', closeModal);
+    $('#closeModal2').addEventListener('click', closeModal);
+
+    // ---------- Auth ----------
+    function findUser(email) { return users.find(u => u.email.toLowerCase() === email.toLowerCase()); }
+    function login(email, password) {
+      const u = findUser(email);
+      if (!u || u.password !== password) return { ok: false, msg: 'Email ou mot de passe invalide.' };
+      session = { email: u.email };
+      storage.set('box_session', session);
+      return { ok: true };
+    }
+    function register(data) {
+      const exists = findUser(data.email);
+      if (exists) return { ok: false, msg: 'Un compte existe déjà avec cet email.' };
+      users.push({ email: data.email, password: data.password });
+      profiles[data.email] = { name: data.name, country: data.country, avatarDataUrl: null };
+      storage.set('box_users', users);
+      storage.set('box_profiles', profiles);
+      return { ok: true };
+    }
+
+    $('#loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      $('#loginError').classList.add('hidden');
+      const email = e.target.email.value.trim();
+      const password = e.target.password.value;
+      const res = login(email, password);
+      if (!res.ok) {
+        const el = $('#loginError'); el.textContent = res.msg; el.classList.remove('hidden'); return;
+      }
+      closeModal(); showView('home'); toastInfo('Connecté.');
+    });
+
+    $('#registerForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      $('#registerError').classList.add('hidden');
+      $('#registerSuccess').classList.add('hidden');
+      const name = e.target.name.value.trim();
+      const country = e.target.country.value;
+      const email = e.target.email.value.trim();
+      const password = e.target.password.value;
+
+      if (!country) {
+        const el = $('#registerError'); el.textContent = 'Veuillez préciser votre pays de provenance.'; el.classList.remove('hidden'); return;
+      }
+      const res = register({ name, country, email, password });
+      if (!res.ok) {
+        const el = $('#registerError'); el.textContent = res.msg; el.classList.remove('hidden'); return;
+      }
+      const ok = $('#registerSuccess'); ok.textContent = 'Compte créé avec succès. Vous pouvez vous connecter.'; ok.classList.remove('hidden');
+    });
+
+    // ---------- Logout ----------
+    function doLogout() {
+      session = null;
+      storage.remove('box_session');
+      refreshUI();
+      toastInfo('Déconnecté.');
+    }
+    $('#btnLogout').addEventListener('click', doLogout);
+    $('#btnLogoutProfile').addEventListener('click', doLogout);
+
+    // ---------- Profile ----------
+    function refreshProfile() {
+      const email = session?.email;
+      const info = email ? profiles[email] : null;
+      $('#profileName').textContent = 'Nom: ' + (info?.name ?? '—');
+      $('#profileCountry').textContent = 'Pays: ' + (info?.country ?? '—');
+      const avatar = $('#avatar');
+      avatar.innerHTML = '';
+      if (info?.avatarDataUrl) {
+        const img = document.createElement('img'); img.src = info.avatarDataUrl; avatar.appendChild(img);
+      } else {
+        avatar.innerHTML = '<span>👤</span>';
+      }
+    }
+    $('#avatarInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      const email = session?.email;
+      if (!email || !file) return;
+      const dataUrl = await fileToDataUrl(file);
+      profiles[email].avatarDataUrl = dataUrl;
+      storage.set('box_profiles', profiles);
+      refreshProfile();
+      toastSuccess('Photo de profil mise à jour.');
+    });
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ---------- Subscription ----------
+    function planDuration(plan) {
+      const now = new Date();
+      if (plan === 'daily') return new Date(now.getTime() + 1 * 24 * 60 * 60 * 1000);
+      if (plan === 'weekly') return new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      if (plan === 'monthly') return new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+      return null;
+    }
+    function hasActiveSub(email) {
+      const s = subs[email];
+      if (!s) return false;
+      return new Date(s.until).getTime() > Date.now();
+    }
+    function subLabel(s) {
+      if (!s) return 'Aucun abonnement';
+      const map = { daily: 'Journalier (500 FCFA)', weekly: 'Hebdomadaire (1200 FCFA)', monthly: 'Mensuel (3000 FCFA)' };
+      return `${map[s.plan]} — actif jusqu’au ${formatDate(new Date(s.until))}`;
+    }
+    function validateMM(countryCode, number, countryName) {
+      // Basic: require countryCode like +229 and number starting with +22901 and 8 digits after 01 for Benin
+      const cc = (countryCode || '').trim();
+      const num = (number || '').trim();
+      if (!cc || !num) return { ok: false, msg: 'Veuillez renseigner l’indicatif et le numéro.' };
+      if (countryName === 'Benin') {
+        const regex = /^\+22901\d{8}$/;
+        if (!regex.test(num)) return { ok: false, msg: 'Format Benin requis: +22901XXXXXXXX (8 chiffres après 01).' };
+        if (cc !== '+229') return { ok: false, msg: 'Indicatif Benin requis: +229.' };
+      }
+      // For other countries, do minimal check: starts with countryCode
+      if (!num.startsWith(cc)) return { ok: false, msg: 'Le numéro doit commencer par l’indicatif du pays.' };
+      return { ok: true };
+    }
+
+    $('#paymentMethod').addEventListener('change', (e) => {
+      const v = e.target.value;
+      $('#cardFields').classList.toggle('hidden', v !== 'card');
+      $('#mmFields').classList.toggle('hidden', v !== 'mm');
+    });
+
+    $('#subscriptionForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = session?.email;
+      if (!email) { toastError('Veuillez vous connecter.'); return; }
+      const plan = e.target.plan.value;
+      const method = e.target.method.value;
+      if (!plan || !method) { toastError('Veuillez sélectionner une formule et un moyen de paiement.'); return; }
+
+      // Simulate validation
+      if (method === 'card') {
+        const cardNumber = e.target.cardNumber.value.replace(/\s+/g, '');
+        const cardExpiry = e.target.cardExpiry.value.trim();
+        const cardCvv = e.target.cardCvv.value.trim();
+        if (cardNumber.length < 12 || !/^\d+$/.test(cardNumber)) { toastError('Numéro de carte invalide.'); return; }
+        if (!/^\d{2}\/\d{2}$/.test(cardExpiry)) { toastError('Expiration invalide (MM/AA).'); return; }
+        if (!/^\d{3,4}$/.test(cardCvv)) { toastError('CVV invalide.'); return; }
+      } else if (method === 'mm') {
+        const operator = e.target.mmOperator.value;
+        const countryCode = e.target.countryCode.value;
+        const mmNumber = e.target.mmNumber.value;
+        const userCountry = profiles[email]?.country || '';
+        if (!operator) { toastError('Veuillez sélectionner l’opérateur (MTN/Celtis).'); return; }
+        const v = validateMM(countryCode, mmNumber, userCountry);
+        if (!v.ok) { toastError(v.msg); return; }
+      }
+
+      const until = planDuration(plan);
+      subs[email] = { plan, method, until, ...(method === 'mm' ? {
+        operator: e.target.mmOperator.value,
+        countryCode: e.target.countryCode.value,
+        mmNumber: e.target.mmNumber.value
+      } : {
+        cardLast4: e.target.cardNumber.value.replace(/\s+/g, '').slice(-4)
+      }) };
+      storage.set('box_subs', subs);
+      $('#subStatus').textContent = subLabel(subs[email]);
+      $('#currentSubText').textContent = 'Abonnement: ' + subLabel(subs[email]);
+      $('#subHistory').classList.remove('hidden');
+      $('#subHistory').textContent = `Dernière activation: ${formatDate(new Date())}`;
+      toastSuccess('Abonnement activé. Téléchargements débloqués.');
+      showView('downloads');
+    });
+
+    // ---------- Downloads ----------
+    const sampleVideos = [
+      { id: 'v1', title: 'Tutoriel HTML/CSS', size: '120 Mo' },
+      { id: 'v2', title: 'JavaScript Avancé', size: '200 Mo' },
+      { id: 'v3', title: 'Sécurité Web', size: '180 Mo' },
+      { id: 'v4', title: 'DevOps Intro', size: '150 Mo' },
+    ];
+    function renderVideos() {
+      const list = $('#videoList'); list.innerHTML = '';
+      sampleVideos.forEach(v => {
+        const item = document.createElement('div'); item.className = 'video-item';
+        item.innerHTML = `
+          <div class="video-thumb">VID-${v.id.toUpperCase()}</div>
+          <h4>${v.title}</h4>
+          <p class="muted">Taille: ${v.size}</p>
+          <div class="row">
+            <button class="btn" data-id="${v.id}">Télécharger</button>
+            <button class="btn secondary" data-preview="${v.id}">Aperçu</button>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+      // Bind buttons
+      $$('#videoList .btn').forEach(b => {
+        if (b.dataset.id) b.addEventListener('click', () => handleDownload(b.dataset.id));
+        if (b.dataset.preview) b.addEventListener('click', () => toastInfo('Aperçu non intégré dans ce prototype.'));
+      });
+    }
+    function handleDownload(id) {
+      const email = session?.email;
+      if (!email) { toastError('Veuillez vous connecter.'); return; }
+      if (!hasActiveSub(email)) { toastWarning('Abonnement requis pour télécharger.'); showView('subscription'); return; }
+      // Simulate a file download via Blob
+      const content = `Vous avez téléchargé: ${id}\nDate: ${new Date().toISOString()}\nUtilisateur: ${email}`;
+      const blob = new Blob([content], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `BOX_${id}.txt`;
+      document.body.appendChild(a); a.click();
+      URL.revokeObjectURL(url); a.remove();
+      toastSuccess('Téléchargement démarré.');
+    }
+
+    // ---------- UI Refresh ----------
+    function refreshUI() {
+      // Auth header
+      if (session?.email) {
+        $('#authButtons').classList.add('hidden');
+        $('#userMenu').classList.remove('hidden');
+        const info = profiles[session.email];
+        $('#welcomeName').textContent = info ? `Connecté: ${info.name}` : `Connecté: ${session.email}`;
+        $('#accessStatus').textContent = hasActiveSub(session.email)
+          ? `Vous êtes connecté. Abonnement actif: ${subLabel(subs[session.email])}`
+          : `Vous êtes connecté. Aucun abonnement actif.`;
+        $('#downloadGate').classList.toggle('hidden', hasActiveSub(session.email));
+        $('#currentSubText').textContent = subs[session.email] ? 'Abonnement: ' + subLabel(subs[session.email]) : 'Aucun abonnement.';
+        $('#subStatus').textContent = subs[session.email] ? subLabel(subs[session.email]) : 'Aucun abonnement actif';
+      } else {
+        $('#authButtons').classList.remove('hidden');
+        $('#userMenu').classList.add('hidden');
+        $('#welcomeName').textContent = '';
+        $('#accessStatus').textContent = 'Vous n’êtes pas connecté.';
+        $('#downloadGate').classList.remove('hidden');
+        $('#currentSubText').textContent = 'Connectez-vous pour voir votre statut d’abonnement.';
+        $('#subStatus').textContent = 'Aucun abonnement actif';
+      }
+      refreshProfile();
+      renderVideos();
+    }
+
+    // ---------- Toasts ----------
+    function toast(msg, cls = 'info') {
+      const d = document.createElement('div');
+      d.className = `alert ${cls}`;
+      d.style.position = 'fixed'; d.style.bottom = '20px'; d.style.right = '20px'; d.style.maxWidth = '340px';
+      d.style.boxShadow = '0 10px 24px rgba(0,0,0,0.25)';
+      d.textContent = msg;
+      document.body.appendChild(d);
+      setTimeout(() => { d.style.opacity = '0'; d.style.transition = 'opacity .3s'; }, 2400);
+      setTimeout(() => d.remove(), 2800);
+    }
+    const toastInfo = (m) => toast(m, 'info');
+    const toastSuccess = (m) => toast(m, 'success');
+    const toastError = (m) => toast(m, 'error');
+    const toastWarning = (m) => toast(m, 'warning');
+
+    // ---------- Init ----------
+    refreshUI();
+  </script>
+</body>
+</html>
